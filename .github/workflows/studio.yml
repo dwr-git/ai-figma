@@ -34,7 +34,7 @@ jobs:
       FIGCRAFT_DEFAULT_SERVER: ""
       # Шрифты для текста в макетах (Inter и др., открытые, OFL) — в браузере нет системных шрифтов.
       # Та же версия, что у исходного проекта (FigCraft, release.yml); попадают внутрь приложения.
-      CRAFT_FONTS_REF: 43913056ce82a3fdad0ef69f6b88d1dc922a8104
+      CRAFT_FONTS_REF: 37827adc41fd165f9a9234ac40f94dbad353aa69
     steps:
       - uses: actions/checkout@v4
 
