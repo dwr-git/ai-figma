@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Готовит исходный проект (FigCraft) к сборке AI Макеты. Запускается перед trunk (packaging/web/package.sh).
+
+Исходный код в репозитории лежит БЕЗ наших правок — ровно как в storytold/figcraft (ревизия в
+studio/UPSTREAM). Всё, чем AI Макеты отличается внутри редактора, — точечные замены ниже; они делаются в
+рабочей копии на машине сборки. Обновление на свежий исходный проект: заменить дерево исходников, оставить
+studio/, apps/figcraft-web-boot/ и .github/, запустить сборку. Если исходный проект изменил место,
+которое мы правим, сборка остановится здесь и назовёт его.
+
+Мост страницы не нужен: свежий исходный проект сам даёт странице window.figcraft (команды) и режим
+«хозяина» (data-host="page" на холсте: открытие и сохранение файлов событиями) — ими пользуется studio.js.
+
+Повторный запуск ничего не портит: сделанная замена распознаётся и пропускается.
+"""
+import re
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+NAME = 'AI Макеты'
+UPSTREAM_NAME = 'FigCraft'
+# Адрес-метка: по нему страница (studio/web/studio.js) узнаёт «Все приложения» и уходит на homeUrl.
+HOME_MARK = 'https://studio.invalid/home'
+done = []
+
+
+def stop(path, what, detail):
+    sys.exit(f'prepare.py: {path}: «{what}» — {detail}. Исходный проект изменил это место: поправьте studio/build/prepare.py.')
+
+
+def edit(path, old, new, what, count=1):
+    p = ROOT / path
+    s = p.read_text(encoding='utf-8')
+    grows = old in new  # замена дописывает к старому тексту: сделана, если новый текст уже есть
+    if (new in s) if grows else (old not in s and (not new or new in s)):
+        done.append(f'= {what}')
+        return
+    if s.count(old) != count:
+        stop(path, what, f'ожидалось {count} вхождений, найдено {s.count(old)}')
+    p.write_text(s.replace(old, new), encoding='utf-8')
+    done.append(f'+ {what}')
+
+
+
+W = 'apps/figcraft-web/src/'
+U = 'crates/ui-egui/src/'
+
+# 1. Русский интерфейс, пока язык не выбран в настройках («язык системы» = русский).
+edit(W + 'web.rs', 'web_sys::window().and_then(|w| w.navigator().language())', 'Some("ru".to_string())', 'русский по умолчанию')
+
+# 2. Наружу программа не ссылается.
+edit(U + 'dialogs.rs', 'ui.hyperlink_to("getartcraft.com/apps/figcraft", "https://getartcraft.com/apps/figcraft");',
+     f'ui.hyperlink_to("Все приложения", "{HOME_MARK}");', 'ссылка в «О программе»')
+edit(U + 'dialogs.rs', '    ui.hyperlink_to(tr("Join us on Discord"), "https://discord.gg/artcraft");\n', '', 'без ссылки на Discord')
+edit(U + 'app/commands.rs', 'self.services.open_url("https://getartcraft.com/apps/figcraft")', f'self.services.open_url("{HOME_MARK}")', 'справка → «Все приложения»')
+
+# 3. Значок и название программы (id, имена файлов и ключи настроек не трогаем).
+for f in ('framework.rs', 'lib.rs'):
+    edit(U + f, '../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.figcraft.png', '../../../studio/web/apple-touch-icon.png', f'значок программы ({f})')
+edit(U + 'theme.rs', '../../../assets/app-icon/figcraft-64.png', '../../../studio/web/apple-touch-icon.png', 'значок программы (theme.rs)')
+edit(U + 'framework.rs', 'AppInfo { id: "figcraft", name: "FigCraft",', f'AppInfo {{ id: "figcraft", name: "{NAME}",', 'название: framework.rs')
+edit(U + 'channel.rs', 'if is_nightly() { "FigCraft Nightly" } else { "FigCraft" }', f'if is_nightly() {{ "FigCraft Nightly" }} else {{ "{NAME}" }}', 'название: channel.rs')
+
+# 4. Русский перевод (crates/ui-egui/locales/ru.toml): название программы и наши строки, которых там нет.
+import re
+ru = ROOT / 'crates/ui-egui/locales/ru.toml'
+text = ru.read_text(encoding='utf-8')
+KEY = re.compile(r'^("(?:[^"\\]|\\.)*")\s*=\s*(.*)$')
+lines = text.split('\n')
+have = set()
+changed = 0
+for i, line in enumerate(lines):
+    m = KEY.match(line)
+    if not m:
+        continue
+    have.add(m.group(1))
+    if UPSTREAM_NAME in m.group(2):
+        lines[i] = m.group(1) + ' = ' + m.group(2).replace(UPSTREAM_NAME, NAME)
+        changed += 1
+# Наши строки добавляются только в тот же раздел, где они лежали (разделы [..] каталога сохраняются).
+extra = {}
+section = ''
+for line in (ROOT / 'studio/i18n/ru-extra.toml').read_text(encoding='utf-8').split('\n'):
+    if line.startswith('['):
+        section = line.strip()
+        continue
+    m = KEY.match(line)
+    if m and m.group(1) not in have and '\n' not in line and not m.group(2).startswith('{'):
+        have.add(m.group(1))
+        extra.setdefault(section, []).append(m.group(1) + ' = ' + m.group(2).replace(UPSTREAM_NAME, NAME))
+added = 0
+out = []
+section = ''
+def flush(sec):
+    global added
+    rows = extra.pop(sec, [])
+    added += len(rows)
+    return rows
+for line in lines:
+    if line.startswith('['):
+        while out and out[-1] == '':
+            out.pop()
+        out += flush(section) + ['']
+        section = line.strip()
+    out.append(line)
+out += flush(section)
+ru.write_text('\n'.join(out), encoding='utf-8')
+done.append(f'+ переводы: название в {changed} строках, добавлено наших строк: {added} (не подошло по разделам: {sum(len(v) for v in extra.values())})')
+
+print('prepare.py:', NAME)
+for d in done:
+    print('  ', d)

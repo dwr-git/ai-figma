@@ -37,7 +37,77 @@
   const CONFIRM = /^(file\.(close|revert|new)|page\.delete|style\.delete|variable\.(delete|removeMode|deleteCollection)|component\.delete|version\.)/i;
 
   // ------------------------------------------------------------------ мост к редактору
-  const VC = () => window.aifigma;
+  // Свежий редактор сам даёт странице window.figcraft (команды, как у настольного канала управления) и режим
+  // «хозяина» (data-host="page" на холсте): файлы открываются и сохраняются событиями figcraft:* на холсте.
+  // Здесь из них собирается прежний window.aifigma вместе с командами файлов, которыми пользуется панель:
+  // file.open {name, data}, file.pageSnapshot, file.pageSaved.
+  const HOME_MARK = 'https://studio.invalid/home';
+  const nativeOpen = window.open.bind(window);
+  window.open = function (url, ...rest) {
+    const u = String(url || '');
+    if (u.startsWith(HOME_MARK)) { location.href = (window.STUDIO_CONFIG && window.STUDIO_CONFIG.homeUrl) || '../'; return null; }
+    if (/^(https?:)?\/\//i.test(u) && !u.startsWith(location.origin)) return null;
+    return nativeOpen(url, ...rest);
+  };
+  const CANVAS = () => document.getElementById('figcraft_canvas');
+  const b64of = (bytes) => { let t = ''; for (let i = 0; i < bytes.length; i += 0x8000) t += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(t); };
+  const bytesOf = (b64) => { const t = atob(b64); const a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };
+  function bridge() {
+    const g = window.figcraft, c = CANVAS();
+    if (window.aifigma || !g || typeof g.request !== 'function' || !c) return window.aifigma;
+    const st = { page: null, last: null, waiting: null, seq: 0 };
+    c.addEventListener('figcraft:save', (e) => {
+      const d = e.detail || {};
+      const bytes = d.bytes instanceof Uint8Array ? d.bytes.slice() : (d.bytes ? new Uint8Array(d.bytes) : null);
+      if (!bytes) return;
+      const name = String(d.name || 'file');
+      // Макет — в «Мои файлы»; картинки, SVG, PDF и другой экспорт — на компьютер.
+      if (!/\.figcraft$/i.test(name)) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([bytes]));
+        a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        return;
+      }
+      st.last = { name: name.replace(/\.figcraft$/i, ''), bytes, time: Date.now(), token: 's' + (++st.seq) };
+      if (st.waiting) { const w = st.waiting; st.waiting = null; w(st.last); return; }
+      // Сохранение из самого редактора (Ctrl+S, меню): панель кладёт файл на сервер.
+      window.dispatchEvent(new CustomEvent('aifigma:save', { detail: { saveAs: !!d.saveAs && !!st.page } }));
+    });
+    const snapshot = async () => {
+      let s = st.last && Date.now() - st.last.time < 4000 ? st.last : null;
+      if (!s) {
+        const got = new Promise((resolve, reject) => { st.waiting = resolve; setTimeout(() => { if (st.waiting === resolve) { st.waiting = null; reject(new Error('редактор не отдал файл')); } }, 15000); });
+        await g.request('ui.menu.invoke', { id: 'file.save' }).catch(() => g.request('engine.execute', { command: 'file.save', params: {} })).catch(() => {});
+        s = await got;
+      }
+      st.last = null;
+      return { page: st.page, name: s.name, data: b64of(s.bytes), token: s.token };
+    };
+    window.aifigma = {
+      page: () => st.page,
+      request: async (method, params) => {
+        const p = params || {};
+        if (method === 'engine.execute') {
+          const a = p.params || {};
+          if (p.command === 'file.pageSnapshot') return snapshot();
+          if (p.command === 'file.pageSaved') { st.page = a.token === 'not-saved' ? null : (a.name || st.page); return { ok: true }; }
+          if (p.command === 'file.open' && typeof a.data === 'string') {
+            st.page = null;
+            c.dispatchEvent(new CustomEvent('figcraft:open', { detail: { name: String(a.name || 'file.figcraft'), bytes: bytesOf(a.data) } }));
+            await new Promise((r) => setTimeout(r, 600));
+            return { ok: true };
+          }
+          if (p.command === 'file.new') st.page = null;
+        }
+        return g.request(method, p);
+      },
+      screenshot: (o) => (typeof g.screenshot === 'function' ? g.screenshot(o || {}) : g.request('ui.screenshot', { inline: true })),
+    };
+    return window.aifigma;
+  }
+  const VC = () => window.aifigma || bridge();
   const PC = {
     ready: () => !!(VC() && typeof VC().request === 'function'),
     async call(method, params) {
@@ -1154,7 +1224,7 @@
         const d = await PC.call('document.inspect', { depth: 0 });
         if (!d || !d.name) return null;
         const p = String(d.path || '');
-        return { name: d.name, dirty: !!d.dirty, page: p.startsWith('page:') ? p.slice(5) : null };
+        return { name: d.name, dirty: !!d.dirty, page: p.startsWith('page:') ? p.slice(5) : (VC().page ? VC().page() : null) };
       } catch { return null; }
     }
     function render() {
@@ -1540,7 +1610,8 @@
   async function setTheme(themeId) {
     store.set('theme', themeId);
     applyPanelTheme(themeId);
-    if (PC.ready()) await VC().setTheme(themeId).catch(() => {});
+    // Фирменная: панель и рамка страницы в цветах Dewiar, сам редактор — тёмный.
+    if (PC.ready()) await PC.exec(themeId === 'brand' || /dark/i.test(themeId) ? 'view.themeDark' : 'view.themeLight').catch(() => {});
   }
   // Тема, которая сейчас на экране, как бы её ни выбрали: меню «Вид › Тема», настройки, список в панели.
   async function watchTheme() {
