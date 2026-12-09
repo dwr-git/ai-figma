@@ -61,6 +61,9 @@ edit(U + 'theme.rs', '../../../assets/app-icon/figcraft-64.png', '../../../studi
 edit(U + 'framework.rs', 'AppInfo { id: "figcraft", name: "FigCraft",', f'AppInfo {{ id: "figcraft", name: "{NAME}",', 'название: framework.rs')
 edit(U + 'channel.rs', 'if is_nightly() { "FigCraft Nightly" } else { "FigCraft" }', f'if is_nightly() {{ "FigCraft Nightly" }} else {{ "{NAME}" }}', 'название: channel.rs')
 
+edit(U + 'theme.rs', 'painter.layout_no_wrap("Fig".into(), font.clone(), t.text)', 'painter.layout_no_wrap("AI ".into(), font.clone(), t.text)', 'надпись на стартовом экране (1)')
+edit(U + 'theme.rs', 'egui::Align2::LEFT_CENTER, "Craft", font, t.accent_text)', 'egui::Align2::LEFT_CENTER, "Макеты", font, t.accent_text)', 'надпись на стартовом экране (2)')
+
 # 4. Русский перевод (crates/ui-egui/locales/ru.toml): название программы и наши строки, которых там нет.
 import re
 ru = ROOT / 'crates/ui-egui/locales/ru.toml'
