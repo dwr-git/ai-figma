@@ -73,6 +73,10 @@ edit('crates/engine/src/cmd/file/load.rs', 'loaded.doc.name == "Untitled"', 'loa
 edit('crates/engine/src/cmd/page.rs', 'format!("Page {}", doc.pages.len() + 1)', 'format!("Страница {}", doc.pages.len() + 1)', 'имя страницы (1)')
 edit('crates/doc/src/lib.rs', 'add_page("Page 1")', 'add_page("Страница 1")', 'имя страницы (2)', 2)
 
+# 3b. О сохранении на сервер сообщает страница, под настоящим именем; второе сообщение не нужно.
+edit(U + 'dialogs/export.rs', '    } else {\n        app.toast(trf("Saved {name}", &[("name", &result_file_name(result))]));\n    }\n',
+     '    } else if !(cfg!(target_arch = "wasm32") && result_file_name(result).ends_with(".figcraft")) {\n        app.toast(trf("Saved {name}", &[("name", &result_file_name(result))]));\n    }\n', 'сообщение о сохранении')
+
 # 4. Русский перевод (crates/ui-egui/locales/ru.toml): название программы и наши строки, которых там нет.
 import re
 ru = ROOT / 'crates/ui-egui/locales/ru.toml'
