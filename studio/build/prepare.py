@@ -14,6 +14,7 @@ studio/, apps/figcraft-web-boot/ и .github/, запустить сборку. �
 """
 import re
 import pathlib
+import shutil
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -117,6 +118,27 @@ for line in lines:
 out += flush(section)
 ru.write_text('\n'.join(out), encoding='utf-8')
 done.append(f'+ переводы: название в {changed} строках, добавлено наших строк: {added} (не подошло по разделам: {sum(len(v) for v in extra.values())})')
+
+# Слова общих элементов каркаса — по-русски (studio/bridge/framework_ru.rs и .tsv, одни на все наши программы).
+for _e in ('rs', 'tsv'):
+    shutil.copyfile(ROOT / f'studio/bridge/framework_ru.{_e}', ROOT / U / f'framework_ru.{_e}')
+_c = (ROOT / 'crates/ui-egui/Cargo.toml').read_text(encoding='utf-8')
+if 'craft-i18n' not in _c:
+    _rev = re.search(r'^name = "craft-host"\n(?:.*\n)*?source = "git\+https://github\.com/storytold/craft-libs\?rev=([0-9a-f]{40})', (ROOT / 'Cargo.lock').read_text(encoding='utf-8'), re.M)
+    if not _rev:
+        stop('Cargo.lock', 'слова каркаса', 'не найдена ревизия craft-host')
+    edit('crates/ui-egui/Cargo.toml', '\n[dependencies]\n', f'\n[dependencies]\ncraft-i18n = {{ git = "https://github.com/storytold/craft-libs", rev = "{_rev[1]}" }}\n', 'слова каркаса: зависимость')
+edit(U + 'lib.rs', 'pub mod framework;\n', 'pub mod framework;\nmod framework_ru;\n', 'слова каркаса: модуль')
+_p = ROOT / (U + 'framework.rs')
+_s = _p.read_text(encoding='utf-8')
+if 'framework_ru::words' in _s:
+    done.append('= слова каркаса')
+else:
+    _s, _n = re.subn(r'Host::builder\((AppInfo \{[^{}]*\})\)', r'crate::framework_ru::words(Host::builder(\1))', _s)
+    if _n != 1:
+        stop(U + 'framework.rs', 'слова каркаса', f'мест: {_n}')
+    _p.write_text(_s, encoding='utf-8')
+    done.append('+ слова каркаса')
 
 print('prepare.py:', NAME)
 for d in done:
