@@ -8,6 +8,22 @@
 name = "Русский"
 
 [ui]
+"Simplify" = "Упростить"
+"Replace…" = "Заменить…"
+"Replace font" = "Заменить шрифт"
+"Shown in {family}" = "Показано шрифтом {family}"
+"{family} stays in {why}" = "{family} остаётся: {why}"
+"Some text keeps its style: {why}" = "Часть текста сохраняет стиль: {why}"
+"It asks permission to enable team libraries from:" = "Просит разрешения включать командные библиотеки с:"
+"can enable team libraries: {libraries}" = "может включать командные библиотеки: {libraries}"
+"Delete {name}" = "Удалить {name}"
+"Reaching {name}…" = "Подключаюсь к {name}…"
+"Couldn't reach {name}: {reason}. Try again once its server is up." = "Не удалось подключиться к {name}: {reason}. Повторите, когда сервер заработает."
+"Select conflicting variants" = "Выбрать конфликтующие варианты"
+"Colors to pick from" = "Цвета на выбор"
+"{level} needs {needed}:1" = "Для {level} нужно {needed}:1"
+"No solid color behind" = "За элементом нет сплошного цвета"
+"Show the level's choice and where colors pass on the color area" = "Показать уровень и какие цвета его проходят"
 "% of all commits" = "% всех коммитов"
 "(no longer published)" = "(публикация снята)"
 "({n} warnings: some entries were skipped)" = { one = "({n} предупреждение: некоторые записи пропущены)", few = "({n} предупреждения: некоторые записи пропущены)", many = "({n} предупреждений: некоторые записи пропущены)", other = "({n} предупреждения: некоторые записи пропущены)" }
