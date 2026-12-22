@@ -65,6 +65,13 @@ edit(U + 'channel.rs', 'if is_nightly() { "FigCraft Nightly" } else { "FigCraft"
 edit(U + 'theme.rs', 'painter.layout_no_wrap("Fig".into(), font.clone(), t.text)', 'painter.layout_no_wrap("AI ".into(), font.clone(), t.text)', 'надпись на стартовом экране (1)')
 edit(U + 'theme.rs', 'egui::Align2::LEFT_CENTER, "Craft", font, t.accent_text)', 'egui::Align2::LEFT_CENTER, "Макеты", font, t.accent_text)', 'надпись на стартовом экране (2)')
 
+# 3a. Новый файл — сразу с русскими именами.
+edit('crates/engine/src/session/new.rs', 'Document::new("Untitled")', 'Document::new("Без названия")', 'имя нового файла (1)')
+edit('crates/engine/src/cmd/file.rs', '{ "Untitled board" } else { "Untitled" }', '{ "Доска" } else { "Без названия" }', 'имя нового файла (2)')
+edit('crates/engine/src/cmd/file/load.rs', 'loaded.doc.name == "Untitled"', 'loaded.doc.name == "Untitled" || loaded.doc.name == "Без названия"', 'имя нового файла (3)', 2)
+edit('crates/engine/src/cmd/page.rs', 'format!("Page {}", doc.pages.len() + 1)', 'format!("Страница {}", doc.pages.len() + 1)', 'имя страницы (1)')
+edit('crates/doc/src/lib.rs', 'add_page("Page 1")', 'add_page("Страница 1")', 'имя страницы (2)', 2)
+
 # 4. Русский перевод (crates/ui-egui/locales/ru.toml): название программы и наши строки, которых там нет.
 import re
 ru = ROOT / 'crates/ui-egui/locales/ru.toml'
