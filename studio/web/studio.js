@@ -1695,6 +1695,10 @@
       await sleep(1000);
       if (document.hidden || !PC.ready()) continue;
       try {
+        const c = await PC.call('document.inspect', { depth: 0 }).catch(() => null);
+        document.title = c && c.name ? `${c.name}${c.dirty ? ' •' : ''} — AI Макеты` : 'AI Макеты';
+      } catch { /* не важно */ }
+      try {
         const id = VC().currentTheme();
         if (id && (id !== store.get('theme', '') || root.dataset.theme !== panelThemeOf(id))) {
           store.set('theme', id);
