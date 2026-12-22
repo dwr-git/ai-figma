@@ -52,6 +52,7 @@ edit(W + 'web.rs', 'web_sys::window().and_then(|w| w.navigator().language())', '
 edit(U + 'dialogs.rs', 'ui.hyperlink_to("getartcraft.com/apps/figcraft", "https://getartcraft.com/apps/figcraft");',
      f'ui.hyperlink_to("Все приложения", "{HOME_MARK}");', 'ссылка в «О программе»')
 edit(U + 'dialogs.rs', '    ui.hyperlink_to(tr("Join us on Discord"), "https://discord.gg/artcraft");\n', '', 'без ссылки на Discord')
+edit(U + 'dialogs.rs', 'const ISSUES: &str = "https://github.com/storytold/figcraft/issues";', 'const ISSUES: &str = "«Ошибка» (панель помощника)";', 'куда сообщать об ошибке')
 edit(U + 'app/commands.rs', 'self.services.open_url("https://getartcraft.com/apps/figcraft")', f'self.services.open_url("{HOME_MARK}")', 'справка → «Все приложения»')
 
 # 3. Значок и название программы (id, имена файлов и ключи настроек не трогаем).
