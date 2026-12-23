@@ -194,6 +194,7 @@ edit(U + 'framework.rs', '        let root = base_root().mode(mode).scale(Scale:
         }
 """, 'фирменная тема: корень')
 edit(W + 'web.rs', '        self.fig.before_input(ctx);\n', '        if figcraft_ui_egui::dwr_theme::set(' + PAGE_BRAND + ') {\n            ctx.request_repaint();\n        }\n        self.fig.before_input(ctx);\n', 'фирменная тема: со страницы')
+edit(U + 'theme.rs', '    v.text_cursor.stroke = Stroke::new(1.0, ACCENT);\n    v\n', '    v.text_cursor.stroke = Stroke::new(1.0, ACCENT);\n    crate::dwr_theme::visuals(&mut v);\n    v\n', 'фирменная тема: заголовки окон')
 
 print('prepare.py:', NAME)
 for d in done:
